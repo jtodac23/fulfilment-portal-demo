@@ -1,35 +1,28 @@
-# Component Fulfilment Portal — case study
+# Client Fulfilment Portal
 
-A working walkthrough of a shared delivery portal I designed and built: a global lift
-manufacturer's engineers need components on site the same day, and the logistics side has to
-get them there with a record both companies can read afterwards.
+An order-to-delivery portal for same-day spare parts, designed and built by Jordan Chang.
 
-**Live page:** https://jtodac23.github.io/fulfilment-portal-case-study/
+**Try it:** https://jtodac23.github.io/fulfilment-portal-case-study/
 
-## What it is
+## What it does
 
-One self-contained HTML file. No build step, no dependencies, no server. Open it from disk
-and it works offline; the only external reference is a web font that falls back cleanly.
+A field technician orders a part. The control tower assigns a driver. The driver collects the part,
+delivers it, gets a signature and closes the job. Both sides then read the same record.
 
-It is not a write-up about the product. It is a reconstruction of the product, running:
+The page is a working demo, not screenshots. You play every role in five guided steps, in about
+two minutes:
 
-- Raise a delivery request as the store keeper
-- Watch it land unassigned on the control tower board
-- Offer it to a driver, with each driver's live load shown
-- Accept it on the driver's phone, check the parts off, sign at the door
-- Close the job, then read the sealed record from either side
+1. **Order**: the technician sets the route, pickup and delivery deadlines, priority and parts
+2. **Assign**: the control tower offers the order to a driver, seeing who is free
+3. **Collect**: on the driver app, accept, take the pickup photo, count the parts (any short count needs a reason)
+4. **Deliver**: take the delivery photo, get a signature, confirm delivery and close the job
+5. **Record**: compare how the client and the logistics side each read the finished order
 
-State is shared across all five roles, and every action appends an event. The timeline, the
-stage durations and the service-level flags are all computed from those events.
+The demo starts empty, so the only orders are the ones you place. **Reset demo** clears everything.
 
-A **Show my reasoning** switch pins numbered callouts onto the screens carrying a design
-decision, so the argument sits on the thing it is about.
+Switch on **Design notes** to see the problem behind key screens and the decision made for each.
 
-## Anonymity
+## How it is built
 
-The client is not named anywhere. Data is illustrative. Nothing here is a live system or a
-client record.
-
-## Licence
-
-Written up by Jordan Chang as a record of work delivered at Ninja Van. Not for reuse.
+One self-contained HTML file with no build step, dependencies or server. State is kept in your
+browser's local storage, and nothing is sent anywhere. All names, sites and data are illustrative.
