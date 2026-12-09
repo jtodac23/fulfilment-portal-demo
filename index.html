@@ -680,11 +680,16 @@ function newForm(){
    '<div class="sechead"><b>Parts</b></div>'+
    '<div class="field'+(d.errs.items?" bad":"")+'" style="margin-bottom:6px">'+d.items.map((i,x)=>
      '<div class="partrow"><select data-part="'+x+'" aria-label="Part"'+(d.errs.items&&!i.sku?' style="border-color:var(--bad);background:var(--bad-soft)"':"")+'><option value="">Choose a part…</option>'+
-     PARTS.map(p=>'<option value="'+p[0]+'"'+(i.sku===p[0]?" selected":"")+">"+esc(p[1])+" ("+p[0]+")</option>").join("")+
+     PARTS.map(p=>{
+       // A part already on another line is greyed out: change that line's
+       // quantity instead of listing the same part twice.
+       const taken=i.sku!==p[0]&&d.items.some((o,y)=>y!==x&&o.sku===p[0]);
+       return '<option value="'+p[0]+'"'+(i.sku===p[0]?" selected":"")+(taken?" disabled":"")+">"+esc(p[1])+" ("+p[0]+")"+(taken?" · already added":"")+"</option>";
+     }).join("")+
      '</select><input type="number" min="1" value="'+i.qty+'" data-qty="'+x+'" aria-label="Quantity">'+
      (d.items.length>1?'<button class="btn sm ghost" data-rmline="'+x+'" aria-label="Remove line">✕</button>':"")+"</div>").join("")+
      (d.errs.items?'<span class="ferr">'+esc(d.errs.items)+"</span>":"")+
-   '</div><button class="btn sm" id="addLine">+ Add a part</button>'+
+   '</div>'+(d.items.length<PARTS.length?'<button class="btn sm" id="addLine">+ Add a part</button>':"")+
    (errs?'<div class="formerr" style="margin-top:14px">Fix the highlighted field'+(errs>1?"s":"")+" to submit.</div>":"")+
    '<div style="display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:14px"><button class="btn primary" id="go">Submit order</button><span class="muted" style="font-size:.84rem">It goes straight to the control tower board.</span></div>'+
    "</div></div>";
@@ -700,6 +705,10 @@ function submitOrder(){
   if(!d.technician.trim())e.technician="Who should the driver hand the parts to?";
   if(String(d.phone).length<8)e.phone="Enter a Malaysian mobile number, without the leading 0.";
   if(!items.length)e.items="Choose at least one part.";
+  else{
+    const dup=items.find((it,x)=>items.findIndex(o=>o.sku===it.sku)!==x);
+    if(dup)e.items=dup.desc+" is listed twice. Keep one line and set the quantity there.";
+  }
   d.errs=e;
   if(Object.keys(e).length){render();return;}
   S.draft=null;
@@ -950,7 +959,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target,d=t.dataset;
-  if(d.part!=null&&S.draft){S.draft.items[+d.part].sku=t.value;if(S.draft.errs.items){delete S.draft.errs.items;render();}else save();}
+  if(d.part!=null&&S.draft){S.draft.items[+d.part].sku=t.value;delete S.draft.errs.items;render();}
   if(d.rsn!=null&&S.dd){S.dd.reason[+d.rsn]=t.value;if(S.dd.err){S.dd.err=null;render();}else save();}
   if(t.id==="dreason"&&S.dd){S.dd.dreason=t.value;if(S.dd.err){S.dd.err=null;render();}else save();}
   if(d.f&&S.draft&&S.draft.errs[d.f]){delete S.draft.errs[d.f];render();}
