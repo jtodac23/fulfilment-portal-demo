@@ -270,7 +270,9 @@ canvas.sig{width:100%;height:110px;border:1px dashed var(--rule-2);border-radius
 .tl .w{font-size:.76rem;color:var(--ink-3)}
 .bar{height:7px;border-radius:99px;background:var(--surface-3);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--ink-3)}
-.bar i.hot{background:var(--brand)}
+.bar i.ok{background:var(--lgx)}
+.bar i.warn{background:var(--warn)}
+.bar i.hot{background:var(--bad)}
 .proof{display:flex;gap:14px;flex-wrap:wrap;padding:14px;align-items:flex-start}
 .proof figure{margin:0;font-size:.76rem;color:var(--ink-3)}
 .proof .ph{width:96px;height:68px;border-radius:7px;background:linear-gradient(135deg,#9aa9b8,#5d6d7e);display:grid;place-items:center;color:#fff;margin-bottom:4px}
@@ -832,8 +834,8 @@ function orderView(o){
   const T=!isClient(S.role),d=durs(o);
   const stg=[["toOffer","Finding a driver","Control tower"],["toAccept","Driver accepting","Driver"],["toPickup","Reaching the warehouse and loading","Driver and warehouse"],["inTransit","Driving to site","Driver"],["toClose","Closing the job","Driver"]];
   const has=stg.filter(s=>d[s[0]]!=null);
-  const mx=has.length?Math.max(...has.map(s=>d[s[0]]),0.01):1;
-  let slow=null;has.forEach(s=>{if(!slow||d[s[0]]>d[slow[0]])slow=s;});
+  // "Longest stretch" only means something once there are two to compare.
+  let slow=null;if(has.length>1)has.forEach(s=>{if(!slow||d[s[0]]>d[slow[0]])slow=s;});
   let h='<div class="hd"><button class="btn sm" id="back">← Back</button><div><h3>'+esc(o.ref)+'</h3><span class="sub">'+esc(o.pickup)+" → "+esc(o.deliver)+'</span></div><div class="act">'+
     (o.priority==="URGENT"?(closed(o)?'<span class="pill was">Was urgent</span>':'<span class="pill urgent">Urgent</span>'):"")+
     '<span class="pill '+(closed(o)?"ok":"n")+'">'+esc(STATUS_LABEL[o.status])+"</span></div></div>";
@@ -855,9 +857,12 @@ function orderView(o){
   else{
     const inWin=o.deliveredAt?(o.deliveredAt<=o.dueAt?'<span style="color:var(--ok)">, on time</span>':'<span style="color:var(--bad)">, late</span>'):"";
     h+='<p style="font-size:.95rem;margin-bottom:11px">'+(d.total!=null?"<strong>"+dur(d.total)+"</strong> from order to close"+inWin+(T&&slow?". Longest stretch: "+slow[1].toLowerCase()+".":"."):(o.deliveredAt?"Delivered"+inWin+". Waiting for the driver to close it.":"Still in progress"+(T&&slow?". Longest so far: "+slow[1].toLowerCase():"")+"."))+"</p>";
+    // Each bar is measured against that stage's own target: green inside it,
+    // amber when close, red only when the target was actually missed.
     if(T)h+=has.map(s=>{
-      const hot=slow&&slow[0]===s[0];
-      return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:.89rem'+(hot?";font-weight:600":"")+'"><span>'+esc(s[1])+'</span><span class="mono">'+dur(d[s[0]])+'</span></div><div class="bar" style="margin-top:4px"><i class="'+(hot?"hot":"")+'" style="width:'+Math.max(3,d[s[0]]/mx*100)+'%"></i></div><div style="font-size:.76rem;color:var(--ink-3);margin-top:2px">'+esc(s[2])+"</div></div>";
+      const v=d[s[0]],tg=TARGETS[s[0]],r=v/tg,lvl=r>1?"hot":r>0.7?"warn":"ok",big=slow&&slow[0]===s[0];
+      const note=r>1?'<span style="color:var(--bad)">'+dur(v-tg)+" over the "+tg+"m target</span>":"within the "+tg+"m target";
+      return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:.89rem'+(big?";font-weight:600":"")+'"><span>'+esc(s[1])+'</span><span class="mono">'+dur(v)+'</span></div><div class="bar" style="margin-top:4px"><i class="'+lvl+'" style="width:'+Math.min(100,Math.max(3,r*100))+'%"></i></div><div style="font-size:.76rem;color:var(--ink-3);margin-top:2px">'+esc(s[2])+" · "+note+"</div></div>";
     }).join("");
   }
   h+="</div></div>";
