@@ -472,7 +472,7 @@ function cp(o,k,p){
     o.items.forEach((i,x)=>{i.picked=p.qty[x];i.shortReason=p.qty[x]<i.qty?p.reason[x]:null;});
     const sh=o.items.filter(i=>i.picked<i.qty).length;
     o.status="PICKED_UP";o.pickedAt=t;o.photos.CP2=p.photo;
-    ev(o,"CP2",d.name,"lgx","Collected from the warehouse"+(sh?" ("+sh+" line"+(sh>1?"s":"")+" short)":""));
+    ev(o,"CP2",d.name,"lgx","Collected from the warehouse"+(sh?" ("+sh+" part"+(sh>1?"s":"")+" incomplete)":""));
     flash("Collected. Next stop: "+o.deliver+".");
   }
   if(k==="CP3"){
@@ -523,7 +523,7 @@ const NOTES={
   deadlines:{h:"Two deadlines, not one window",p:"A single “deliver within” window could not tell a late pickup from a slow drive, so nobody knew which side caused a miss.",d:"Pick up by and Deliver by are tracked separately, using the same words on every screen, so a late order shows where the time went."},
   board:{h:"Each row says what to do next",p:"The board showed a raw status, so the controller had to work out which orders needed them.",d:"Every row reads as stage, then action (“No driver yet → Assign one”), with the time left on that stage."},
   manual:{h:"Assignment is manual, on purpose",p:"The real dispatch rules lived in the controllers' heads. An auto-assign rule guessed in week one would have been wrong for months.",d:"The controller picks the driver and can see who is free and how loaded they are, so the choice is quick and still theirs."},
-  count:{h:"A short count needs a reason",p:"Drivers changed quantities without saying why, so a missing part could never be followed up.",d:"Any count that differs from the order asks for a reason before the step can be confirmed, and more cannot be delivered than was collected."},
+  count:{h:"A missing part needs a reason",p:"Drivers changed quantities without saying why, so a missing part could never be followed up.",d:"Any count that differs from the order asks for a reason before the step can be confirmed, and more cannot be delivered than was collected."},
   sign:{h:"No proof, no delivery",p:"Jobs were marked delivered with nothing to show for it, so disputes came down to memory. The app also refused bad input silently.",d:"A photo and a signature are required, and the app says exactly what is missing instead of just not moving on."},
   redact:{h:"Each side sees what it needs",p:"The client's log showed every driver name and code. That is the logistics side's roster, not the client's delivery.",d:"The client sees “Logistics team” and the outcome. The control tower sees every person and the stage-by-stage timing."},
   time:{h:"A clear answer for the client, the breakdown for operations",p:"Showing the client every internal stage timing invited questions about steps they could not act on.",d:"The client sees the total time and whether it arrived on time. The control tower sees which stage was slowest."}
@@ -718,7 +718,7 @@ function overview(){
    '<dl class="stat'+(done.length?" good":"")+'"><dt>Delivered on time</dt><dd>'+(done.length?Math.round(onT/done.length*100)+"%":"—")+'</dd><div class="fine">'+onT+" of "+done.length+" completed</div></dl>"+
    '<dl class="stat"><dt>Ordered to closed</dt><dd>'+dur(avg)+'</dd><div class="fine">average, completed orders</div></dl>'+
    '<dl class="stat"><dt>Open now</dt><dd>'+open.length+'</dd><div class="fine">'+open.filter(late).length+" past the deadline</div></dl>"+
-   '<dl class="stat'+(short?" bad":"")+'"><dt>Short lines</dt><dd>'+short+'</dd><div class="fine">parts missing at collection</div></dl></div>'+
+   '<dl class="stat'+(short?" bad":"")+'"><dt>Missing parts</dt><dd>'+short+'</dd><div class="fine">fewer collected than ordered</div></dl></div>'+
    '<div class="card"><div class="ch">All orders<span class="r">'+DB.orders.length+"</span></div>"+(DB.orders.length?DB.orders.map(o=>row(o,"client")).join(""):emptyOrders("No orders yet. The technician places the first one.","Start the demo"))+"</div>";
 }
 function scrub(note){return note.replace(/\s*\(DRV-\d+\)/g,"").replace(/\b(Offered) to [^,(]+/gi,(m,v)=>v+" to a driver");}
@@ -790,7 +790,7 @@ function job(o){
     h+='<div class="dsec" style="margin-top:12px" data-why="count"><p class="dlabel">2 · '+(coll?"Check the parts":"Hand over the parts")+"</p>"+(coll?"":'<p class="fhint" style="margin:-3px 0 2px">Counted against what you collected.</p>')+o.items.map((i,x)=>{
       const ex=expQ(o,i),q=dd.qty[x],off=q!==ex;
       let why="";
-      if(q<ex)why='<div class="why"><label for="rs'+x+'">'+(ex-q)+" short. Why?</label><select id=\"rs"+x+'" data-rsn="'+x+'"><option value="">Select a reason…</option>'+(coll?R_PICK:R_DROP).map(r=>"<option"+(r===dd.reason[x]?" selected":"")+">"+esc(r)+"</option>").join("")+"</select></div>";
+      if(q<ex)why='<div class="why"><label for="rs'+x+'">'+(ex-q)+" fewer than "+(coll?"ordered":"collected")+". What happened?</label><select id=\"rs"+x+'" data-rsn="'+x+'"><option value="">Select a reason…</option>'+(coll?R_PICK:R_DROP).map(r=>"<option"+(r===dd.reason[x]?" selected":"")+">"+esc(r)+"</option>").join("")+"</select></div>";
       else if(q>ex)why='<div class="why"><p>'+(coll?"Only "+ex+" ordered. Extra can't be recorded; the control tower has to amend the order first.":"You collected "+ex+". More can't be delivered than was picked up.")+"</p></div>";
       return '<div class="part"><div class="top"><span class="nm">'+esc(i.desc)+"<small>"+esc(i.sku)+'</small></span><span class="stepper'+(off?" off":"")+'"><button data-qm="'+x+'" aria-label="Less">−</button><b>'+q+'</b><button data-qp="'+x+'" aria-label="More">+</button></span><span class="of">of '+ex+"</span></div>"+why+"</div>";
     }).join("")+"</div>";
@@ -812,7 +812,7 @@ function confirmStep(o){
   if(!e)for(let x=0;x<o.items.length;x++){
     const i=o.items[x],ex=expQ(o,i),q=dd.qty[x];
     if(q>ex){e=coll?"Only "+ex+" × "+i.desc+" ordered. Bring the count back to "+ex+".":"You collected "+ex+" × "+i.desc+". More can't be delivered than was picked up.";break;}
-    if(q<ex&&!dd.reason[x]){e=i.desc+" is "+(ex-q)+" short. Pick a reason so it can be followed up.";break;}
+    if(q<ex&&!dd.reason[x]){e=i.desc+": "+(ex-q)+" fewer than "+(coll?"ordered":"collected")+". Choose what happened so it can be followed up.";break;}
   }
   if(!e&&!coll){
     if(!dd.signer.trim())e="Enter the name of the person receiving the parts.";
@@ -826,8 +826,8 @@ function confirmStep(o){
 /* ---------- Order detail ---------- */
 function r2(k,v){return '<div class="row"><span class="site" style="font-weight:400;color:var(--ink-2);flex:0 0 auto">'+esc(k)+'</span><span class="right" style="white-space:normal;text-align:right"><span class="state" style="color:var(--ink);font-weight:500">'+esc(v)+"</span></span></div>";}
 function lineState(i){
-  if(i.delivered!=null)return i.delivered>=i.qty?{c:"ok",l:"Delivered",col:"var(--ok)"}:{c:"short",l:"Short by "+(i.qty-i.delivered),col:"var(--warn)"};
-  if(i.picked!=null)return i.picked>=i.qty?{c:"part",l:"Collected",col:"var(--accent)"}:{c:"short",l:"Short by "+(i.qty-i.picked),col:"var(--warn)"};
+  if(i.delivered!=null)return i.delivered>=i.qty?{c:"ok",l:"Delivered",col:"var(--ok)"}:{c:"short",l:(i.qty-i.delivered)+" missing",col:"var(--warn)"};
+  if(i.picked!=null)return i.picked>=i.qty?{c:"part",l:"Collected",col:"var(--accent)"}:{c:"short",l:(i.qty-i.picked)+" missing",col:"var(--warn)"};
   return {c:"",l:"Not collected yet",col:"var(--ink-3)"};
 }
 function orderView(o){
