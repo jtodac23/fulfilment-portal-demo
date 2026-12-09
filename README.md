@@ -2,7 +2,7 @@
 
 An order-to-delivery portal for same-day spare parts, designed and built by Jordan Chang.
 
-**Try it:** https://jtodac23.github.io/fulfilment-portal-case-study/
+**Try it:** https://jtodac23.github.io/fulfilment-portal-demo/
 
 ## What it does
 
